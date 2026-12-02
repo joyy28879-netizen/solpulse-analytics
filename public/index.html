@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SolPulse Atlas — Solana Long-Tail Analytics, Concentration &amp; Media Studio</title>
+  <meta name="description" content="Solana long-tail liquidity rotation, on-chain SPL holder concentration, FDV overhang analytics, and shareable SVG media research cards powered by CoinGecko API + Solana RPC.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand" id="brandHome" role="button" tabindex="0">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <div class="brand-name">SOLPULSE ATLAS</div>
+          <div class="brand-sub">Solana Long-Tail Data &amp; Media Desk</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Workspace Views">
+        <button class="nav-tab active" data-tab="atlas" id="tabBtnAtlas">Atlas &amp; Rotation</button>
+        <button class="nav-tab" data-tab="mint" id="tabBtnMint">SPL Mint Inspector</button>
+        <button class="nav-tab" data-tab="card" id="tabBtnCard">Media Card Studio</button>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <div class="telemetry-pill" id="telemetryPill" title="Live data feed provenance">
+        <span class="pulse-dot"></span>
+        <span id="telemetryText">Syncing CoinGecko + Solana RPC…</span>
+      </div>
+
+      <button class="btn btn-ghost btn-sm" id="openKeyDrawerBtn" title="Configure in-memory CoinGecko Demo or Pro API Key">
+        API Key
+      </button>
+      <a class="btn btn-ghost btn-sm" href="/api/export.csv" download="solpulse-atlas-solana-longtail.csv">CSV</a>
+      <a class="btn btn-ghost btn-sm" href="/api/export.json" download="solpulse-atlas-solana-longtail.json">JSON</a>
+      <a class="cg-badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
+        Powered by CoinGecko API
+      </a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- TAB 1: ATLAS & ROTATION -->
+    <section id="view-atlas" class="view active">
+      <div class="kpi-strip" id="kpiStrip">
+        <div class="kpi-card">
+          <div class="kpi-label">Tracked Long-Tail MCap</div>
+          <div class="kpi-value mono" id="kpiMcap">—</div>
+          <div class="kpi-sub" id="kpiMcapSub">20 Solana SPL assets • 5 sectors</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Median FDV Overhang</div>
+          <div class="kpi-value mono" id="kpiFdv">—</div>
+          <div class="kpi-sub" id="kpiFdvSub">Mean unlock dilution pressure</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Mean Top-10 Concentration</div>
+          <div class="kpi-value mono" id="kpiTop10">—</div>
+          <div class="kpi-sub" id="kpiTop10Sub">On-chain SPL holder share</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Top Rotating Sector</div>
+          <div class="kpi-value" id="kpiSector">—</div>
+          <div class="kpi-sub" id="kpiSectorSub">7d momentum + churn z-score</div>
+        </div>
+      </div>
+
+      <div class="atlas-grid">
+        <!-- Left: Quadrant Scatter -->
+        <article class="panel panel-scatter">
+          <div class="panel-header">
+            <div>
+              <h2>Liquidity Depth vs. Holder Concentration Quadrant</h2>
+              <p class="panel-sub">X: Liquidity-to-FDV % (log) • Y: Top-10 SPL Holder Share % (lower is healthier) • Bubble size: 24h Volume • Click any asset to inspect</p>
+            </div>
+            <div class="legend-inline">
+              <span class="leg-item"><i class="dot grade-a"></i>A</span>
+              <span class="leg-item"><i class="dot grade-b"></i>B</span>
+              <span class="leg-item"><i class="dot grade-c"></i>C</span>
+              <span class="leg-item"><i class="dot grade-d"></i>D/F</span>
+            </div>
+          </div>
+          <div class="scatter-wrap" id="scatterWrap">
+            <svg id="quadrantSvg" viewBox="0 0 680 330" class="quadrant-svg" aria-label="Liquidity Depth vs Holder Concentration Quadrant"></svg>
+            <div id="scatterTooltip" class="scatter-tooltip hidden"></div>
+          </div>
+          <div class="selected-bar" id="selectedBar">
+            <div class="selected-info" id="selectedInfo">Select any bubble in the quadrant to inspect live Solana SPL holders or generate a shareable SVG research card.</div>
+            <div class="selected-actions" id="selectedActions"></div>
+          </div>
+        </article>
+
+        <!-- Right: Sector Rotation Heatmap + Onchain Pools -->
+        <div class="right-stack">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Sector Rotation Heatmap</h2>
+                <p class="panel-sub">Volume-to-MCap Churn Z-Score &amp; 7d flow across Solana sub-sectors</p>
+              </div>
+              <span class="chip chip-muted" id="methodologyChip">v1.0</span>
+            </div>
+            <div class="heatmap-list" id="sectorHeatmap"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Live Solana On-Chain DEX Pools</h2>
+                <p class="panel-sub">CoinGecko Onchain / GeckoTerminal trending &amp; new pools</p>
+              </div>
+              <span class="chip chip-emerald" id="poolsSourceChip">SOLANA DEX</span>
+            </div>
+            <div class="pools-grid" id="poolsGrid"></div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Research Table -->
+      <article class="panel panel-table">
+        <div class="panel-header table-header-bar">
+          <div>
+            <h2>Long-Tail Quantitative Research Matrix</h2>
+            <p class="panel-sub">Composite Health Grade (A+ to F) combining Liquidity/FDV Depth, SPL Holder Concentration, Unlock Overhang, and Churn Velocity</p>
+          </div>
+          <div class="table-controls">
+            <div class="sector-pills" id="sectorFilterPills"></div>
+            <input type="search" id="searchInput" class="input-search" placeholder="Filter symbol, name, mint…" aria-label="Filter tokens">
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="atlasTable">
+            <thead>
+              <tr>
+                <th data-sort="symbol">Asset</th>
+                <th data-sort="sector">Sector</th>
+                <th data-sort="priceUsd" class="num">Price</th>
+                <th data-sort="change7d" class="num">7d / 24h</th>
+                <th>7d Curve</th>
+                <th data-sort="marketCapUsd" class="num">MCap / FDV</th>
+                <th data-sort="liquidityToFdvPct" class="num">Liq / FDV</th>
+                <th data-sort="fdvToMcap" class="num">Overhang</th>
+                <th data-sort="sectorChurnZScore" class="num">Churn Z</th>
+                <th data-sort="top10Pct" class="num">Top-10 %</th>
+                <th data-sort="compositeScore" class="num">Grade</th>
+                <th class="actions-col">Tools</th>
+              </tr>
+            </thead>
+            <tbody id="atlasTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 2: SPL MINT INSPECTOR -->
+    <section id="view-mint" class="view">
+      <article class="panel mint-search-panel">
+        <div class="mint-search-top">
+          <div>
+            <h2>Live Solana Mainnet SPL Mint Concentration Inspector</h2>
+            <p class="panel-sub">Queries Solana JSON-RPC (<code>getTokenSupply</code>, <code>getTokenLargestAccounts</code>, <code>getAccountInfo</code>) + CoinGecko valuation data for any SPL token mint.</p>
+          </div>
+          <form id="mintForm" class="mint-form">
+            <input type="text" id="mintInput" class="input-mint mono" placeholder="Paste any Solana SPL mint address or symbol (e.g. JUPyiwr... or JUP)" autocomplete="off">
+            <button type="submit" class="btn btn-primary" id="mintSubmitBtn">Inspect Live RPC</button>
+          </form>
+        </div>
+        <div class="quick-chips" id="mintQuickChips"></div>
+      </article>
+
+      <div id="mintErrorBanner" class="error-banner hidden"></div>
+
+      <div class="mint-grid" id="mintResultGrid">
+        <!-- Left column: On-chain Summary & Authority Audit -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="mint-title-row">
+                <h2 id="mintTokenTitle">Loading SPL Mint…</h2>
+                <span class="chip chip-cyan" id="mintSectorBadge">—</span>
+                <span class="chip chip-emerald" id="mintSourceBadge">—</span>
+              </div>
+              <p class="panel-sub mono" id="mintAddressLine">—</p>
+            </div>
+            <div class="grade-pill-lg" id="mintGradeBadge">—</div>
+          </div>
+
+          <div class="mint-kpi-grid">
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">Top-5 Holders</div>
+              <div class="mini-kpi-val mono" id="mintTop5">—</div>
+              <div class="mini-kpi-note">Share of total supply</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">Top-10 Holders</div>
+              <div class="mini-kpi-val mono" id="mintTop10">—</div>
+              <div class="mini-kpi-note" id="mintConcTier">—</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">HHI Concentration</div>
+              <div class="mini-kpi-val mono" id="mintHhi">—</div>
+              <div class="mini-kpi-note">0–10,000 index</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">On-Chain Supply</div>
+              <div class="mini-kpi-val mono" id="mintSupply">—</div>
+              <div class="mini-kpi-note" id="mintCircPct">—</div>
+            </div>
+          </div>
+
+          <div class="audit-section">
+            <h3>SPL Authority &amp; Program Risk Audit</h3>
+            <div class="audit-grid" id="mintAuditGrid"></div>
+          </div>
+
+          <div class="audit-section">
+            <h3>Combined CoinGecko Valuation &amp; Overhang</h3>
+            <div class="market-meta-grid" id="mintMarketGrid"></div>
+          </div>
+        </article>
+
+        <!-- Right column: Largest Holders SVG Bar Chart + 4-Pillar Score -->
+        <div class="right-stack">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Top-10 Largest On-Chain SPL Token Accounts</h2>
+                <p class="panel-sub">Exact percentage of total SPL token supply held by the 10 largest token accounts</p>
+              </div>
+              <span class="chip chip-muted mono" id="mintSlotChip">SLOT —</span>
+            </div>
+            <div class="holders-svg-wrap">
+              <svg id="holdersBarSvg" viewBox="0 0 600 246" class="holders-svg" aria-label="Top 10 SPL Holder Concentration Chart"></svg>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Composite Health Pillar Breakdown</h2>
+                <p class="panel-sub">Recalculated live with on-chain holder concentration &amp; authority audit</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="mintToCardBtn">Open Media Card →</button>
+            </div>
+            <div class="pillars-list" id="mintPillarsList"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MEDIA CARD STUDIO -->
+    <section id="view-card" class="view">
+      <article class="panel card-controls-panel">
+        <div class="card-controls-row">
+          <div>
+            <h2>1-Click Shareable SVG Research Card Studio</h2>
+            <p class="panel-sub">Generates crisp <code>1200×675</code> publication-ready Twitter/X &amp; media infographics directly from <code>GET /api/card/:symbol.svg</code>.</p>
+          </div>
+          <div class="card-action-group">
+            <select id="cardSymbolSelect" class="select-input" aria-label="Choose token for research card"></select>
+            <button class="btn btn-primary" id="downloadSvgBtn">Download SVG</button>
+            <button class="btn btn-secondary" id="downloadPngBtn">Export PNG</button>
+            <button class="btn btn-ghost" id="copyBlurbBtn">Copy Post Copy</button>
+          </div>
+        </div>
+        <div class="quick-chips" id="cardQuickChips"></div>
+      </article>
+
+      <div class="card-studio-grid">
+        <article class="panel card-stage-panel">
+          <div class="card-frame">
+            <img id="cardPreviewImg" src="/api/card/JUP.svg" alt="SolPulse Atlas Research Card Preview" class="card-preview-img">
+          </div>
+        </article>
+
+        <article class="panel card-sidebar">
+          <h3>Editorial Data Journalism Brief</h3>
+          <p class="panel-sub">Auto-generated summary ready for X / Substack / Research notes:</p>
+          <textarea id="shareBlurbText" class="blurb-box" rows="10" readonly></textarea>
+
+          <div class="endpoint-box">
+            <div class="endpoint-label">Direct Live SVG Card API Endpoint</div>
+            <code id="cardEndpointCode">/api/card/JUP.svg</code>
+          </div>
+
+          <div class="card-checklist">
+            <div class="check-row"><span class="check-ok">✓</span> 1200×675 16:9 Vector XML SVG</div>
+            <div class="check-row"><span class="check-ok">✓</span> Live CoinGecko Spot, FDV &amp; 7d Curve</div>
+            <div class="check-row"><span class="check-ok">✓</span> Solana SPL Holder Concentration &amp; Slot</div>
+            <div class="check-row"><span class="check-ok">✓</span> Explicit Powered by CoinGecko API Badge</div>
+          </div>
+
+          <div class="card-status-msg" id="cardActionStatus"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <strong>SolPulse Atlas</strong> • Solana Long-Tail Liquidity Rotation, Holder Concentration &amp; Media Publishing Suite • Zero-Dependency Node 22
+    </div>
+    <div class="footer-links">
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Powered by CoinGecko API</a>
+      <span>•</span>
+      <a href="/api/atlas" target="_blank" rel="noopener noreferrer">/api/atlas</a>
+      <span>•</span>
+      <a href="/api/export.csv" download>CSV Export</a>
+      <span>•</span>
+      <a href="/api/export.json" download>JSON Export</a>
+    </div>
+  </footer>
+
+  <!-- In-Memory CoinGecko API Key Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="keyDrawer" class="drawer hidden" aria-label="CoinGecko API Key Configuration">
+    <div class="drawer-header">
+      <div>
+        <h2>CoinGecko API Key (RAM-Only)</h2>
+        <p class="panel-sub">Optional Pro/Analyst or Demo key for elevated rate limits &amp; Pro Onchain pools.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="closeKeyDrawerBtn" aria-label="Close drawer">✕</button>
+    </div>
+
+    <div class="security-notice">
+      <strong>Zero-Persistence Security:</strong> Keys entered here live strictly in Node.js server process RAM. Nothing is written to disk, <code>.env</code>, cookies, or <code>localStorage</code>.
+    </div>
+
+    <div class="drawer-status-box" id="drawerKeyStatus">Loading status…</div>
+
+    <form id="keyForm" class="drawer-form">
+      <label class="field-label" for="cgTierSelect">API Tier</label>
+      <select id="cgTierSelect" class="select-input full-width">
+        <option value="demo">CoinGecko Demo API (x-cg-demo-api-key)</option>
+        <option value="pro">CoinGecko Pro / Analyst API (x-cg-pro-api-key)</option>
+      </select>
+
+      <label class="field-label" for="cgApiKeyInput">CoinGecko API Key</label>
+      <input type="password" id="cgApiKeyInput" class="input-mint full-width mono" placeholder="CG-xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+
+      <div class="drawer-btn-row">
+        <button type="submit" class="btn btn-primary" id="testKeyBtn">Test &amp; Activate</button>
+        <button type="button" class="btn btn-ghost" id="clearKeyBtn">Clear RAM Key</button>
+      </div>
+    </form>
+
+    <div id="keyTestResult" class="key-result hidden"></div>
+
+    <div class="drawer-footer-note">
+      Need a key? <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Get a CoinGecko Demo or Pro API key →</a>
+    </div>
+  </aside>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

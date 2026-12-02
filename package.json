@@ -1,0 +1,27 @@
+{
+  "name": "solpulse-atlas",
+  "version": "1.0.0",
+  "description": "Solana long-tail liquidity rotation, on-chain holder concentration, FDV overhang analytics, and shareable media research cards powered by CoinGecko API + Solana RPC.",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node --test tests/solpulse.test.mjs"
+  },
+  "keywords": [
+    "solana",
+    "coingecko",
+    "analytics",
+    "defi",
+    "onchain",
+    "data-journalism",
+    "long-tail",
+    "superteam"
+  ],
+  "license": "MIT",
+  "dependencies": {}
+}
